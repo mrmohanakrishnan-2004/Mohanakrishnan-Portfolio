@@ -1,0 +1,21 @@
+import React, {useEffect, useRef, useState} from 'react';
+const source='/assets/welcome-intro.mp4';
+const transcript='Welcome to my portfolio. I am Mohanakrishnan, a full stack developer. I build web applications from frontend to backend. Explore my work, and let us build something meaningful together.';
+export function HeroPortrait({motion,onWelcome}){
+ const video=useRef(null);
+ useEffect(()=>{const el=video.current;if(motion)el.play().catch(()=>{});else el.pause()},[motion]);
+ return <div className="hero-art portrait-stage"><div className="portrait-frame"><video ref={video} autoPlay={motion} loop muted playsInline preload="metadata" poster="/assets/portrait.jpg" aria-label="Animated portrait of Mohanakrishnan"><source src={source} type="video/mp4"/></video><div className="portrait-title"><span>MOHANAKRISHNAN</span><small>FULL STACK DEVELOPER</small></div></div><div className="floating-label label-top">DESIGN · DEVELOP · DELIVER</div><button className="intro-replay" onClick={onWelcome}><span aria-hidden="true">▷</span> Play my welcome</button></div>
+}
+export default function WelcomeIntro({onClose,motion}){
+ const dialog=useRef(null),video=useRef(null),finish=useRef(onClose);
+ const[audio,setAudio]=useState(false),[playing,setPlaying]=useState(motion),[error,setError]=useState('');
+ useEffect(()=>{finish.current=onClose},[onClose]);
+ useEffect(()=>{const el=dialog.current;el.showModal();el.querySelector('h2').focus({preventScroll:true});el.scrollTop=0;const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{video.current?.pause();document.body.style.overflow=old;el.close()}},[]);
+ useEffect(()=>{if(audio||!playing)return;const timer=setTimeout(()=>finish.current(),8000);return()=>clearTimeout(timer)},[audio,playing]);
+ const playVoice=async()=>{const el=video.current;el.currentTime=0;el.muted=false;setAudio(true);try{await el.play();setPlaying(true);setError('')}catch{setAudio(false);setError('Audio could not start. Please try Play welcome with voice again.')}};
+ const togglePlay=()=>{if(video.current.paused){video.current.play().then(()=>setPlaying(true)).catch(()=>setError('Select play to start the introduction.'))}else{video.current.pause();setPlaying(false)}};
+ return <dialog ref={dialog} className="welcome-dialog" aria-labelledby="welcome-title" aria-describedby="welcome-description" onCancel={e=>{e.preventDefault();onClose()}}>
+  <div className="welcome-shell"><div className="welcome-grain"/><div className="welcome-copy"><span className="eyebrow">A PERSONAL INTRODUCTION</span><h2 id="welcome-title" tabIndex={-1}><span>Welcome to</span><br/><em>my portfolio.</em></h2><div className="welcome-name">MOHANAKRISHNAN</div><p id="welcome-description">Full Stack Developer<br/>Building web apps from frontend to backend.</p><div className="welcome-actions"><button className="button primary" onClick={playVoice}>{audio?'Replay welcome with voice':'Play welcome with voice'}</button><button className="button secondary" onClick={onClose}>Enter portfolio</button></div><p className="welcome-audio-note">{audio?'Male voice · sound on':'Starts silently · choose voice to hear my introduction'}</p>{error&&<p role="status">{error}</p>}<details className="welcome-transcript"><summary>Read introduction</summary><p>{transcript}</p></details></div>
+  <div className="welcome-media"><video ref={video} autoPlay={motion} muted={!audio} playsInline preload="auto" poster="/assets/portrait.jpg" onEnded={onClose} onError={()=>setError('The video could not load. You can still enter the portfolio.')} aria-label="Mohanakrishnan portrait introduction"><source src={source} type="video/mp4"/><track kind="captions" src="/assets/welcome-captions.vtt" srcLang="en" label="English" default/></video><button className="welcome-pause" onClick={togglePlay} aria-label={playing?'Pause welcome video':'Play welcome video'}>{playing?'Pause video':'Play video'}</button><span className="welcome-media-label">HELLO. I’M MOHANAKRISHNAN.</span></div><button className="welcome-close" onClick={onClose} aria-label="Skip welcome and enter portfolio">Skip intro ×</button><div className={'welcome-progress '+(audio?'voice-on':'')} aria-hidden="true"/></div>
+ </dialog>
+}
